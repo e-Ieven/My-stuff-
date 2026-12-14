@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<title>My Day</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0b0f'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='%237c6cff' stroke-width='8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b0b0f;
+    --bg-card: #15151d;
+    --bg-input: #1e1e29;
+    --text: #e8e8f0;
+    --text-dim: #8a8a9e;
+    --accent: #7c6cff;
+    --accent-soft: rgba(124, 108, 255, 0.18);
+    --danger: #ff5c7a;
+    --ok: #4ade80;
+    --border: #26263a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    font-size: 16px;
+    overscroll-behavior: none;
+  }
+  #app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(11, 11, 15, 0.9);
+    backdrop-filter: blur(12px);
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; }
+  .master-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); }
+
+  .switch { position: relative; width: 44px; height: 26px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; z-index: 2; }
+  .switch .track {
+    position: absolute; inset: 0; background: var(--bg-input); border-radius: 26px;
+    border: 1px solid var(--border); transition: background 0.2s;
+  }
+  .switch .thumb {
+    position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--text-dim); transition: transform 0.2s, background 0.2s;
+  }
+  .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked ~ .thumb { transform: translateX(18px); background: #fff; }
+
+  nav.tabs {
+    display: flex; gap: 8px; padding: 12px 16px 4px;
+  }
+  nav.tabs button {
+    flex: 1; padding: 10px; border: none; border-radius: 12px; cursor: pointer;
+    background: var(--bg-card); color: var(--text-dim); font-size: 15px; font-weight: 600;
+  }
+  nav.tabs button.active { background: var(--accent-soft); color: var(--accent); }
+
+  main { flex: 1; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+  .tab-page { display: none; }
+  .tab-page.active { display: block; }
+
+  .category { margin-bottom: 18px; }
+  .category-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 2px; }
+  .category-head h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+  .add-btn {
+    border: none; background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 10px; cursor: pointer;
+  }
+  .add-btn:active { transform: scale(0.95); }
+
+  .item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .item .check {
+    width: 24px; height: 24px; flex: none; border-radius: 50%;
+    border: 2px solid var(--border); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: transparent; transition: all 0.15s;
+  }
+  .item.done .check { background: var(--ok); border-color: var(--ok); color: #0b0b0f; }
+  .item .body { flex: 1; min-width: 0; }
+  .item .name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .item.done .name { text-decoration: line-through; color: var(--text-dim); }
+  .item .meta { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .icon-btn {
+    border: none; background: none; color: var(--text-dim); font-size: 16px;
+    cursor: pointer; padding: 6px; flex: none;
+  }
+  .icon-btn.del:active { color: var(--danger); }
+
+  .empty { text-align: center; color: var(--text-dim); font-size: 14px; padding: 18px 0; }
+
+  .fab {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); right: 20px; z-index: 20;
+    width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 26px; font-weight: 400;
+    box-shadow: 0 6px 20px rgba(124, 108, 255, 0.45);
+  }
+  .fab:active { transform: scale(0.92); }
+
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 30;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 480px; background: var(--bg-card);
+    border-radius: 20px 20px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
+    border: 1px solid var(--border); border-bottom: none;
+  }
+  .sheet h3 { font-size: 17px; margin-bottom: 14px; }
+  .sheet label { display: block; font-size: 12px; color: var(--text-dim); margin: 12px 0 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .sheet input[type="text"], .sheet select, .sheet input[type="time"] {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg-input); color: var(--text); font-size: 16px; outline: none;
+  }
+  .sheet input:focus, .sheet select:focus { border-color: var(--accent); }
+  .sheet .row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .sheet .row span { font-size: 14px; }
+  .sheet .actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn { flex: 1; padding: 13px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.ghost { background: var(--bg-input); color: var(--text-dim); }
+  .btn:active { transform: scale(0.97); }
+
+  #toast {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); left: 50%;
+    transform: translateX(-50%) translateY(80px); z-index: 40;
+    background: var(--bg-input); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 18px; border-radius: 12px; font-size: 14px;
+    transition: transform 0.25s; display: flex; gap: 12px; align-items: center;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast button { border: none; background: none; color: var(--accent); font-weight: 700; cursor: pointer; font-size: 14px; }
+
+  #perm-banner {
+    display: none; margin: 12px 16px 0; padding: 12px 14px;
+    background: var(--accent-soft); border: 1px solid var(--accent);
+    border-radius: 12px; font-size: 13px; color: var(--text);
+  }
+  #perm-banner button { margin-top: 8px; width: 100%; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>My Day</h1>
+    <div class="master-toggle">
+      <span>Alerts</span>
+      <div class="switch">
+        <input type="checkbox" id="master-notif">
+        <div class="track"></div><div class="thumb"></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="perm-banner">
+    Notifications are off. Enable them so reminders can alert you.
+    <button class="btn primary" id="perm-btn">Enable notifications</button>
+  </div>
+
+  <nav class="tabs">
+    <button id="tab-today" class="active">Today</button>
+    <button id="tab-shop">Shopping</button>
+  </nav>
+
+  <main>
+    <div id="page-today" class="tab-page active"></div>
+    <div id="page-shop" class="tab-page">
+      <div class="category">
+        <div class="category-head"><h2>Shopping list</h2></div>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="shop-input" placeholder="Add an item…" style="flex:1; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--bg-input); color:var(--text); font-size:16px; outline:none;">
+          <button class="add-btn" id="shop-add" style="padding:12px 16px;">Add</button>
+        </div>
+        <div id="shop-list"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<button class="fab" id="fab">+</button>
+
+<div class="sheet-backdrop" id="sheet-backdrop">
+  <div class="sheet">
+    <h3 id="sheet-title">New item</h3>
+    <label for="f-name">Name</label>
+    <input type="text" id="f-name" placeholder="e.g. Vitamin D" autocomplete="off">
+    <label for="f-cat">Category</label>
+    <select id="f-cat"></select>
+    <label for="f-repeat">Reminder</label>
+    <select id="f-repeat">
+      <option value="none">No reminder</option>
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+    </select>
+    <div id="f-time-row" style="display:none;">
+      <label for="f-time">Time</label>
+      <input type="time" id="f-time">
+    </div>
+    <div id="f-day-row" style="display:none;">
+      <label for="f-day">Day of week</label>
+      <select id="f-day">
+        <option value="1">Monday</option><option value="2">Tuesday</option>
+        <option value="3">Wednesday</option><option value="4">Thursday</option>
+        <option value="5">Friday</option><option value="6">Saturday</option>
+        <option value="0">Sunday</option>
+      </select>
+    </div>
+    <div class="row" id="f-notif-row" style="display:none;">
+      <span>Notification for this reminder</span>
+      <div class="switch">
+        <input type="checkbox" id="f-notif" checked>
+        <div class="track"></div><div class="thumb"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="sheet-cancel">Cancel</button>
+      <button class="btn primary" id="sheet-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"><span id="toast-msg"></span><button id="toast-undo">Undo</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
