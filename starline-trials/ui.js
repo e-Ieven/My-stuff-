@@ -270,7 +270,7 @@
       const r = S.campReward;
       showModal('🏕️ Camp — round ' + S.round, [{
         icon: '🎁', name: 'Claim reward',
-        desc: '+' + r.gold + ' gold, +' + r.xp + ' XP, ' + r.comps.map(c => SL.COMPONENTS[c].icon).join(' '),
+        desc: '+' + r.gold + ' gold, +' + r.xp + ' XP, ' + r.comps.map(c => SL.COMPONENTS[c].icon).join(' ') + (r.unit ? ', ' + SL.UNIT_BY_ID[r.unit].glyph + ' ' + SL.UNIT_BY_ID[r.unit].name : ''),
         onClick: () => { SL.claimCamp(S); hideModal(); render(); },
       }]);
     } else if (S.phase === 'carousel') {

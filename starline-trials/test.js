@@ -94,16 +94,25 @@ const unlocks = results.reduce((a, s) => a + Object.keys(s.questsDone).length, 0
 console.log(`\n30 games simulated. victories=${victories} avgRoundReached=${avgRound.toFixed(1)} totalQuestUnlocks=${unlocks} failures=${failures}`);
 
 // targeted unit checks
+function skipToPlanning(s) { // advance through camp/carousel/augment phases
+  let g = 0;
+  while (s.phase !== 'planning' && s.phase !== 'combat' && g++ < 10) {
+    if (s.phase === 'camp') SL.claimCamp(s);
+    else if (s.phase === 'carousel') SL.chooseCarousel(s, 0);
+    else if (s.phase === 'augment') SL.chooseAugment(s, 0);
+  }
+}
 const s0 = SL.createGame(42);
 assert(s0.phase === 'camp' && s0.round === 1, 'game should start on camp round');
 assert(s0.resonanceUnits.length === 3, 'resonance assigned to 3 units');
 assert(s0.unlocked.length === SL.UNITS.filter(u => !u.locked).length, 'locked units excluded from shop pool');
 SL.claimCamp(s0);
-assert(s0.phase === 'planning' && s0.shop.length === 5, 'round 2 planning with 5 shop slots');
+if (s0.phase === 'augment') { s0.augmentChoices = ['golden_start', 'hype_machine', 'second_wind']; SL.chooseAugment(s0, 0); }
+assert(s0.phase === 'planning' && s0.shop.length === 5, 'planning phase with 5 shop slots');
 // buy first affordable shop unit
 let bought = false;
 for (let i = 0; i < s0.shop.length; i++) { const r = SL.buyShop(s0, i); if (r.ok) { bought = true; break; } }
-assert(bought && s0.bench.length === 1, 'bought a unit to bench');
+assert(bought && s0.bench.length === 2, 'bought a unit to bench (camp unit + bought unit)');
 // mixer budget validation
 const s1 = SL.createGame(7);
 const bad = SL.setMixer(s1, { hp: 999, ad: 0, ap: 0, gold: 0 });
@@ -111,6 +120,7 @@ assert(!bad.ok, 'mixer rejects over-budget allocation');
 // combat resolves
 const s2 = SL.createGame(99);
 SL.claimCamp(s2);
+if (s2.phase === 'augment') { s2.augmentChoices = ['golden_start', 'hype_machine', 'second_wind']; SL.chooseAugment(s2, 0); }
 for (let i = 0; i < s2.shop.length; i++) if (s2.shop[i]) SL.buyShop(s2, i);
 let pg = 0;
 while (s2.bench.length && s2.board.length < s2.level && pg++ < 20) SL.placeUnit(s2, { zone: 'bench', index: 0 }, { zone: 'board', index: s2.board.length });

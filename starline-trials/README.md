@@ -23,8 +23,13 @@ simulates 30 full games headlessly against the engine and checks invariants.
 - You have **100 HP**. Each round you get gold (base + interest + streaks), then fight
   an AI-controlled board. Losses cost HP based on stage and surviving enemies.
 - Win all **24 rounds** (round 24 is the finale) to win the Trials.
-- Every few rounds: a **camp** (items/gold/XP), a **carousel** (pick 1 of 3 unit+item),
-  an **augment** choice (1 of 3), and elite fights every 5th round.
+- Every few rounds: a **camp** (gold/XP/components + a free 1-cost unit), a **carousel**
+  (pick 1 of 3 unit+item), and elite fights every 5th round.
+- **One prismatic augment choice every stage** (rounds 2, 5, 9, 13, 17, 21 — 1 of 3 each).
+- Combat starts only when you press **Fight** — no planning timer, Tocker's-Trials style.
+- Balance is tuned so most runs reach the late game (stage 5-6) with a maxed board:
+  100 HP, generous income/interest, +1 gold per win, gentler stage damage, and AI
+  boards that scale moderately.
 
 ## Set mechanics included (all original names)
 

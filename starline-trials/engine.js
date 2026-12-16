@@ -254,7 +254,7 @@ const SHOP_ODDS = { // by level: [1,2,3,4,5 cost %]
   6: [20, 30, 38, 10, 2], 7: [15, 25, 35, 18, 7], 8: [10, 20, 30, 25, 15], 9: [5, 15, 25, 30, 25], 10: [2, 8, 20, 35, 35],
 };
 const XP_NEXT = { 2: 2, 3: 6, 4: 10, 5: 20, 6: 36, 7: 56, 8: 80, 9: 110, 10: Infinity };
-const STAGE_DMG = [0, 2, 3, 3, 4, 5, 6, 8]; // indexed by stage (1..)
+const STAGE_DMG = [0, 2, 2, 3, 3, 4, 4, 6]; // indexed by stage (1..)
 const HYPE_REWARDS = [
   { at: 150, text: '8 gold', fx: s => { s.gold += 8; } },
   { at: 400, text: 'a component', fx: s => { s.inventory.push(pickComp(s)); } },
@@ -265,7 +265,7 @@ const HYPE_REWARDS = [
 const TOTAL_ROUNDS = 24;
 const CAMP_ROUNDS = [1, 8, 15, 22];
 const CAROUSEL_ROUNDS = [6, 12, 18];
-const AUGMENT_ROUNDS = [4, 9, 14, 19];
+const AUGMENT_ROUNDS = [2, 5, 9, 13, 17, 21]; // one prismatic augment choice per stage, every stage
 const ELITE_ROUNDS = [5, 10, 15, 20];
 
 /* ---------------- Game state ---------------- */
@@ -277,7 +277,7 @@ function createGame(seed, opts) {
     mode: (opts && opts.mode) || 'trials',
     rng: (seed >>> 0) || 1,
     round: 1, stage: 1,
-    hp: 100, gold: 8, level: 2, xp: 0,
+    hp: 100, gold: 10, level: 2, xp: 0,
     board: [],            // {uid, unitId, star, items:[itemId]}
     bench: [],            // same shape
     shop: [],
@@ -694,7 +694,9 @@ function startRound(s) {
     s.phase = 'camp';
     const comps = [pickComp(s)];
     if (s.round >= 15) comps.push(pickComp(s));
-    s.campReward = { gold: 4 + s.stage * 2, xp: 2, comps };
+    const ones = s.unlocked.filter(id => UNIT_BY_ID[id].cost === 1 && s.pool[id] > 0);
+    const unit = ones.length ? pick(s, ones) : null;
+    s.campReward = { gold: 4 + s.stage * 2, xp: 2, comps, unit };
     return { camp: s.campReward };
   }
   if (CAROUSEL_ROUNDS.includes(s.round)) {
@@ -724,7 +726,8 @@ function claimCamp(s) {
   s.gold += r.gold;
   r.comps.forEach(c => s.inventory.push(c));
   gainXP(s, r.xp);
-  logMsg(s, '🏕️ Camp cleared: +' + r.gold + ' gold, +' + r.xp + ' XP, component' + (r.comps.length > 1 ? 's' : '') + '.');
+  if (r.unit && s.bench.length < 9) { s.pool[r.unit] -= 1; addUnit(s, s.bench, r.unit, 1); }
+  logMsg(s, '🏕️ Camp cleared: +' + r.gold + ' gold, +' + r.xp + ' XP, component' + (r.comps.length > 1 ? 's' : '') + (r.unit ? ', and ' + UNIT_BY_ID[r.unit].glyph + ' ' + UNIT_BY_ID[r.unit].name : '') + '.');
   s.campReward = null;
   advance(s);
   return { ok: true };
@@ -785,7 +788,7 @@ function advance(s) {
   startRound(s);
 }
 function applyIncome(s) {
-  let g = 5 + Math.floor((s.round - 1) / 8) + s.mods.goldPerRound;
+  let g = 6 + Math.floor((s.round - 1) / 6) + s.mods.goldPerRound;
   g += Math.min(s.mods.interestCap, Math.floor(s.gold / 10));
   const st = Math.abs(s.streak);
   if (st >= 2) g += 1 + (st >= 6 ? 2 : st >= 4 ? 1 : 0) + s.mods.streakBonus;
@@ -803,8 +806,8 @@ function itemName(id) {
 function genEnemy(s) {
   const round = s.round;
   const elite = ELITE_ROUNDS.includes(round);
-  let budget = 5 + round * 2.0 + (elite ? 8 : 0);
-  const size = Math.min(10, Math.max(3, 2 + Math.floor(round / 2) + (elite ? 1 : 0)));
+  let budget = 5 + round * 1.9 + (elite ? 7 : 0);
+  const size = Math.min(10, Math.max(3, 2 + Math.floor(round / 3) + (elite ? 1 : 0)));
   const list = [];
   let guard = 0;
   while (list.length < size && guard++ < 200) {
@@ -1132,13 +1135,14 @@ function endCombat(s, won) {
   if (won) {
     s.streak = Math.max(0, s.streak) + 1;
     s.stats.combatsWon++;
+    s.gold += 1; // win bonus
     if (c.effects.hypePerSec > 0) addHype(s, 20 * (tierOf(counts.pulse || 0, 'pulse') || 1));
     if (rnd(s) < 0.25) { const comp = pickComp(s); s.inventory.push(comp); logMsg(s, '💰 Won the round — bonus component: ' + COMPONENTS[comp].name); }
   } else {
     s.streak = Math.min(0, s.streak) - 1;
     s.stats.combatsLost++;
     const base = STAGE_DMG[s.stage] || 8;
-    const dmg = Math.min(20, base + survivors);
+    const dmg = Math.min(15, base + survivors);
     s.hp = Math.max(0, s.hp - dmg);
     logMsg(s, '💔 Lost the round — took ' + dmg + ' damage (' + s.hp + ' HP left).');
   }
