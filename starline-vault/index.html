@@ -34,7 +34,18 @@
   #board { display: grid; grid-template-columns: repeat(7, 84px); grid-auto-rows: 74px; gap: 2px; }
   .hex { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #1d1626; position: relative; display: flex; align-items: center; justify-content: center; }
   .hex.enemyzone { background: #2b1a24; }
-  .unit { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+  #unitLayer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .unit { position: absolute; width: 84px; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; transition: transform .12s linear; }
+  .unit .bar > div { transition: width .15s linear; }
+  .unit.hitflash .glyph { animation: hitflash .25s; }
+  @keyframes hitflash { 0% { transform: scale(1.6); filter: brightness(2.2) drop-shadow(0 0 8px #fff); } 100% { transform: scale(1); } }
+  .unit.dying { animation: die .45s forwards; }
+  @keyframes die { to { opacity: 0; filter: grayscale(1) brightness(1.6); } }
+  .proj { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none; z-index: 6; transition: transform .18s linear; box-shadow: 0 0 8px currentColor; }
+  .castRing { position: absolute; width: 84px; height: 74px; margin: 0; border: 3px solid; border-radius: 50%; pointer-events: none; z-index: 6; animation: ring .55s forwards; }
+  @keyframes ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+  #boardWrap.shake { animation: shake .3s; }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,2px); } 50% { transform: translate(4px,-2px); } 75% { transform: translate(-2px,-2px); } }
   .unit .glyph { font-size: 26px; line-height: 1; filter: drop-shadow(0 0 6px currentColor); }
   .unit .nm { font-size: 9px; color: var(--text-dim); max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .unit .stars { font-size: 9px; color: var(--golden); }

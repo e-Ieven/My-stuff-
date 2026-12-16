@@ -20,7 +20,7 @@
   function unitDefOf(u) { return SL.UNIT_BY_ID[u.unitId]; }
   function starStr(n) { return '★'.repeat(n); }
   function traitsOf(u) { return SL.UNITS.find(x => x.id === u.unitId).traits.concat(S.resonanceUnits.includes(u.unitId) ? ['resonance'] : []); }
-  function cellPos(col, row) { return { x: col * 86 + 40, y: row * 76 + 28 }; }
+  function cellPos(col, row) { return centerXY(col, row); }
 
   /* ---------- header ---------- */
   function renderHeader() {
@@ -46,10 +46,12 @@
   }
 
   /* ---------- board ---------- */
+  const unitEls = {}; // uid -> element (persistent layer for smooth movement)
+  function cellXY(col, row) { return { x: col * 86 + 2, y: row * 76 + 2 }; }
+  function centerXY(col, row) { const p = cellXY(col, row); return { x: p.x + 42, y: p.y + 34 }; }
   function renderBoard() {
     const board = $('board');
     board.innerHTML = '';
-    const inCombat = S.phase === 'combat' && S.combat;
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 7; col++) {
         const cell = document.createElement('div');
@@ -58,19 +60,57 @@
         board.appendChild(cell);
       }
     }
+    let layer = $('unitLayer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'unitLayer';
+      $('boardWrap').appendChild(layer);
+    }
+    const inCombat = S.phase === 'combat' && S.combat;
+    const desired = {};
     if (inCombat) {
-      S.combat.units.forEach(u => {
-        const cell = board.children[u.row * 7 + u.col];
-        if (!cell) return;
-        cell.appendChild(unitEl(u, true));
-      });
+      S.combat.units.forEach(u => { desired[u.uid] = u; });
     } else {
       S.board.forEach((u, i) => {
         const col = i % 7, row = 3 - Math.floor(i / 7);
-        const cell = board.children[row * 7 + col];
-        cell.appendChild(unitEl(u, false, 'board', i));
+        desired['b' + u.uid] = { ...u, col, row, live: false, zone: 'board', index: i };
       });
     }
+    // remove stale elements
+    Object.keys(unitEls).forEach(uid => {
+      if (!desired[uid]) {
+        const el = unitEls[uid];
+        if (el && !el.classList.contains('dying')) el.classList.add('dying');
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 500);
+        delete unitEls[uid];
+      }
+    });
+    // create/update
+    Object.entries(desired).forEach(([uid, u]) => {
+      const def = u.def || unitDefOf(u);
+      let el = unitEls[uid];
+      if (!el) {
+        el = document.createElement('div');
+        el.innerHTML =
+          '<div class="glyph"></div><div class="nm"></div><div class="stars"></div>' +
+          '<div class="bar hpbar"><div></div></div><div class="bar manabar"><div></div></div>';
+        el.querySelector('.glyph').textContent = def.glyph;
+        el.querySelector('.glyph').style.color = def.color;
+        el.querySelector('.nm').textContent = def.name;
+        el.title = def.name + ' — ' + traitsOf(u).map(t => (SL.TRAITS[t] || SL.UNIQUE_TRAITS[t] || {}).name || t).join(', ');
+        const zone = inCombat ? null : u.zone, index = inCombat ? null : u.index;
+        el.onclick = (e) => { e.stopPropagation(); if (!inCombat) onUnitClick(zone, index, false); };
+        layer.appendChild(el);
+        unitEls[uid] = el;
+      }
+      const p = cellXY(u.col, u.row);
+      el.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+      el.classList.toggle('dead', inCombat && !u.alive);
+      el.classList.toggle('selected', !inCombat && sel && sel.type === 'unit' && sel.zone === u.zone && sel.index === u.index);
+      el.querySelector('.stars').textContent = starStr(u.star);
+      el.querySelector('.hpbar div').style.width = Math.max(0, u.hp / u.maxHp * 100) + '%';
+      el.querySelector('.manabar div').style.width = Math.min(100, (u.mana || 0) / u.maxMana * 100) + '%';
+    });
     // floats
     const wrap = $('boardWrap');
     wrap.querySelectorAll('.float').forEach(f => f.remove());
@@ -82,21 +122,6 @@
       d.style.color = f.color;
       wrap.appendChild(d);
     });
-  }
-  function unitEl(u, live, zone, index) {
-    const def = u.def || unitDefOf(u);
-    const el = document.createElement('div');
-    el.className = 'unit' + (live && !u.alive ? ' dead' : '') + (sel && sel.type === 'unit' && sel.zone === zone && sel.index === index ? ' selected' : '');
-    const hpPct = Math.max(0, u.hp / u.maxHp * 100);
-    el.innerHTML =
-      '<div class="glyph" style="color:' + def.color + '">' + def.glyph + '</div>' +
-      '<div class="nm">' + def.name + '</div>' +
-      '<div class="stars">' + starStr(u.star) + '</div>' +
-      '<div class="bar hpbar"><div style="width:' + hpPct + '%"></div></div>' +
-      '<div class="bar manabar"><div style="width:' + Math.min(100, u.mana / u.maxMana * 100) + '%"></div></div>';
-    el.title = def.name + ' — ' + traitsOf(u).map(t => (SL.TRAITS[t] || SL.UNIQUE_TRAITS[t] || {}).name || t).join(', ');
-    el.onclick = (e) => { e.stopPropagation(); onUnitClick(zone, index, live); };
-    return el;
   }
   function onUnitClick(zone, index, live) {
     if (live) return;
@@ -308,16 +333,43 @@
     }, 100);
   }
   function stopCombatLoop() { if (combatTimer) { clearInterval(combatTimer); combatTimer = null; } }
+  function spawnProj(from, to, color) {
+    const wrap = $('boardWrap');
+    const a = centerXY(from.col, from.row), b = centerXY(to.col, to.row);
+    const d = document.createElement('div');
+    d.className = 'proj';
+    d.style.left = a.x + 'px'; d.style.top = a.y + 'px';
+    d.style.background = color; d.style.color = color;
+    wrap.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = 'translate(' + (b.x - a.x) + 'px,' + (b.y - a.y) + 'px) scale(1.4)'; });
+    setTimeout(() => d.remove(), 220);
+  }
+  function spawnRing(u, color) {
+    const wrap = $('boardWrap');
+    const p = cellXY(u.col, u.row);
+    const d = document.createElement('div');
+    d.className = 'castRing';
+    d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+    d.style.borderColor = color;
+    wrap.appendChild(d);
+    setTimeout(() => d.remove(), 600);
+  }
+  function hitFlash(uid) {
+    const el = unitEls[uid];
+    if (el) { el.classList.remove('hitflash'); void el.offsetWidth; el.classList.add('hitflash'); }
+  }
   function handleCombatEvents(evs) {
     const c = S.combat;
     evs.forEach(e => {
       if (!c) return;
       const u = c.units.find(x => x.uid === e.uid) || c.units.find(x => x.uid === e.target);
+      const t = c.units.find(x => x.uid === e.target);
       if (u) {
         const p = cellPos(u.col, u.row);
         if (e.type === 'hit' && e.dmg >= 25) floats.push({ text: Math.round(e.dmg), x: p.x, y: p.y, color: '#ffd43b', ttl: 1 });
-        if (e.type === 'cast') floats.push({ text: '✨', x: p.x, y: p.y, color: '#7c6cff', ttl: 1 });
-        if (e.type === 'kill') floats.push({ text: '💀', x: p.x, y: p.y, color: '#ff5c7a', ttl: 1 });
+        if (e.type === 'hit' && t) { spawnProj(u, t, u.side === 'p' ? '#ffd43b' : '#ff5c7a'); hitFlash(e.target); }
+        if (e.type === 'cast') { floats.push({ text: '✨', x: p.x, y: p.y, color: '#7c6cff', ttl: 1 }); spawnRing(u, e.kind === 'nova' || e.kind === 'rain' ? '#ff7bff' : '#7c6cff'); }
+        if (e.type === 'kill') { floats.push({ text: '💀', x: p.x, y: p.y, color: '#ff5c7a', ttl: 1 }); hitFlash(e.target); const w = $('boardWrap'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
         if (e.type === 'heal') floats.push({ text: '+' + Math.round(e.amount), x: p.x, y: p.y, color: '#4ade80', ttl: 1 });
         if (e.type === 'revive') floats.push({ text: '🔥REVIVE', x: p.x, y: p.y, color: '#ff8787', ttl: 1 });
         if (e.type === 'gold') { S.gold += e.amount; }
