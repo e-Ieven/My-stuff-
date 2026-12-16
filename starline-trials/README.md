@@ -1,0 +1,50 @@
+# ⭐ Starline Trials
+
+An **offline, single-player PvE auto-battler** for Linux (and any OS with a browser).
+It plays like the current auto-battler set format — shop, traits, items, augments,
+PvE rounds — with a trials-style run of 24 escalating rounds, but every name, unit and
+art style is original.
+
+## Play
+
+Open `index.html` in any modern browser (double-click works — no server, no network,
+no dependencies). To host it, serve this folder statically (e.g. GitHub Pages).
+
+## Test
+
+```
+node test.js
+```
+
+simulates 30 full games headlessly against the engine and checks invariants.
+
+## How a run works
+
+- You have **100 HP**. Each round you get gold (base + interest + streaks), then fight
+  an AI-controlled board. Losses cost HP based on stage and surviving enemies.
+- Win all **24 rounds** (round 24 is the finale) to win the Trials.
+- Every few rounds: a **camp** (items/gold/XP), a **carousel** (pick 1 of 3 unit+item),
+  an **augment** choice (1 of 3), and elite fights every 5th round.
+
+## Set mechanics included (all original names)
+
+- **Traits with breakpoints and a Prismatic tier** beyond the top breakpoint
+  (12 synergies + unique 5-cost traits).
+- **Unlock quests**: 9 powerful units start locked; completing their quest
+  (3-star a unit, reach level 9, field 4 unique Ember units…) adds them to your shop.
+- **Prismatic Quests** (augments): fulfill a condition to push a trait Prismatic.
+- **Hype**: Pulse units generate Hype in combat; thresholds grant gold, items, stats.
+- **Mixer (Decibels)**: allocate dB between Health / AD / AP / Gold-on-kill; your team
+  gets half the mix.
+- **Headliner songs**: total Headliner stars release songs that buff your team.
+- **Resonance**: a random Collab-like trait assigned to 3 different units each game;
+  your team gains HP and damage amp for every active non-unique trait.
+- **Items**: 8 components from camps/carousel combine into full items; Charm + component
+  crafts a trait Emblem; the **Amp** is a placeable-style instrument empowering adjacent allies.
+
+## Files
+
+- `index.html` — page and styles
+- `engine.js` — pure game logic (no DOM), also loadable in Node
+- `ui.js` — rendering and input
+- `test.js` — headless simulation tests (`node test.js`)
