@@ -151,6 +151,24 @@ sa.phase = 'augment'; sa.augmentChoices = ['golden_start', 'hype_machine', 'seco
 const g0 = sa.gold;
 SL.chooseAugment(sa, 0);
 assert(sa.gold >= g0 + 20 && sa.augmentsTaken.includes('golden_start'), 'prismatic augment applied once');
+// golden egg: in pool, ticks over rounds, hatches with massive loot
+assert(SL.PRISMATIC_AUGMENTS.some(a => a.id === 'golden_egg'), 'golden egg is in the prismatic augment pool');
+const se = SL.createGame(779);
+se.phase = 'augment'; se.augmentChoices = ['golden_egg', 'golden_start', 'second_wind'];
+SL.chooseAugment(se, 0);
+assert(se.egg && se.egg.roundsLeft === 4, 'egg active (picked on round 1, 5 rounds to hatch)');
+se.board.push({ uid: 'e1', unitId: 'spark', star: 1, items: [] }); // ensure combats can run
+const inv0 = se.inventory.length, gold0 = se.gold;
+let ticks = 0;
+while (se.egg && ticks++ < 10) {
+  if (se.phase === 'camp') SL.claimCamp(se);
+  else if (se.phase === 'carousel') SL.chooseCarousel(se, 0);
+  else if (se.phase === 'augment') SL.chooseAugment(se, 0);
+  else { SL.beginCombat(se); SL.fastForwardCombat(se); }
+}
+assert(!se.egg, 'egg hatched after 5 rounds');
+assert(se.inventory.length >= inv0 + 3, 'egg granted 3 full items');
+assert(se.gold >= gold0, 'egg granted gold');
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

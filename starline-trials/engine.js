@@ -203,7 +203,26 @@ const PRISMATIC_AUGMENTS = [
   { id: 'prismatic_edge',  name: 'Prismatic Edge',    desc: 'All active traits count +1', fx: s => { s.mods.traitBonus += 1; } },
   { id: 'interest_king',   name: 'Interest King',     desc: 'Interest cap raised to 10', fx: s => { s.mods.interestCap = 10; } },
   { id: 'second_wind',     name: 'Second Wind',       desc: 'Restore 30 HP', fx: s => { s.hp = Math.min(100, s.hp + 30); } },
+  { id: 'golden_egg',      name: 'Golden Egg',        desc: 'Hatches after 5 rounds into massive loot: 30 gold, 3 full items, a 5-cost, and a Prismatic trait', fx: s => { s.egg = { roundsLeft: 5 }; } },
 ];
+function hatchEgg(s) {
+  s.gold += 30;
+  const items = [randomFullItem(s), randomFullItem(s), randomFullItem(s)];
+  items.forEach(i => s.inventory.push(i));
+  const fives = UNITS.filter(u => u.cost === 5 && s.pool[u.id] > 0);
+  let unitTxt = '';
+  if (fives.length && s.bench.length < 9) { const id = pick(s, fives).id; s.pool[id] -= 1; addUnit(s, s.bench, id, 1); unitTxt = ', ' + UNIT_BY_ID[id].glyph + ' ' + UNIT_BY_ID[id].name; }
+  else s.gold += 15;
+  const counts = traitCounts(s, s.board);
+  const candidates = Object.keys(counts).filter(t => TRAITS[t] && !s.prismaticTraits[t]);
+  let traitTxt = '';
+  if (candidates.length) {
+    const t = pick(s, candidates);
+    s.prismaticTraits[t] = true;
+    traitTxt = ', and ' + TRAITS[t].name + ' goes PRISMATIC';
+  }
+  logMsg(s, '🥚💥 The Golden Egg hatched! +30 gold, 3 full items' + unitTxt + traitTxt + '!');
+}
 
 /* ---------------- Economy / progression tables ---------------- */
 const SHOP_ODDS = { // by level: [1,2,3,4,5 cost %]
@@ -245,6 +264,7 @@ function createGame(seed, opts) {
     hype: 0, hypeRewardsTaken: 0,
     prismaticTraits: {},  // traitId -> true (quest completed; quests are baked into traits)
     augmentsTaken: [],    // prismatic augment ids taken
+    egg: null,            // {roundsLeft} when the Golden Egg augment is active
     mixer: { hp: 0, ad: 0, ap: 0, gold: 0 },
     mods: { goldPerRound: 0, rerollCost: 2, shopSlots: 5, interestCap: 5, teamHpPct: 0, teamAdPct: 0, teamAp: 0, teamAsPct: 0, teamDrPct: 0, teamDmgAmp: 0, streakBonus: 0, boardSize: 0, traitBonus: 0 },
     streak: 0,            // +win / -loss
@@ -690,6 +710,11 @@ function advance(s) {
   s.round++;
   s.stage = 1 + Math.floor((s.round - 1) / 4);
   applyIncome(s);
+  if (s.egg) {
+    s.egg.roundsLeft--;
+    if (s.egg.roundsLeft <= 0) { hatchEgg(s); s.egg = null; }
+    else logMsg(s, '🥚 The Golden Egg stirs… ' + s.egg.roundsLeft + ' round(s) until it hatches.');
+  }
   startRound(s);
 }
 function applyIncome(s) {

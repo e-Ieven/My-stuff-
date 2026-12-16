@@ -34,6 +34,8 @@
     $('hHype').textContent = Math.floor(S.hype);
     $('hHypeBar').style.width = Math.min(100, S.hype / 2400 * 100) + '%';
     $('hRound').textContent = S.stage + '-' + (((S.round - 1) % 4) + 1) + (SL.ELITE_ROUNDS.includes(S.round) ? ' ⚡elite' : '');
+    $('hEgg').style.display = S.egg ? '' : 'none';
+    if (S.egg) $('eggN').textContent = S.egg.roundsLeft + 'r';
     const phaseTxt = { planning: 'Planning phase', combat: '⚔️ Combat!', camp: '🏕️ Camp', carousel: '🎠 Pick a reward', augment: '🎶 Choose an augment', over: '💀 Eliminated', victory: '🏆 Victory!' };
     $('hPhase').textContent = phaseTxt[S.phase] || S.phase;
     $('btnFight').style.display = S.phase === 'planning' ? '' : 'none';
