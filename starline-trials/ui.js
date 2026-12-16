@@ -2,7 +2,8 @@
 'use strict';
 (function () {
   const $ = (id) => document.getElementById(id);
-  const S = SL.createGame((Date.now() % 2147483647) >>> 0);
+  const MODE = window.SL_MODE || 'trials';
+  const S = SL.createGame((Date.now() % 2147483647) >>> 0, { mode: MODE });
   let sel = null;               // {type:'unit',zone,index} | {type:'item',invIndex}
   let floats = [];              // {text,x,y,color,ttl}
   let speed = 1;
@@ -277,9 +278,10 @@
         onClick: () => { SL.chooseCarousel(S, i); hideModal(); render(); },
       })));
     } else if (S.phase === 'augment') {
-      showModal('🎶 Choose an augment', S.augmentChoices.map((id, i) => {
-        const a = SL.AUGMENTS.find(x => x.id === id);
-        return { icon: a.questTrait ? '🌈' : '🎶', name: a.name, desc: a.desc, onClick: () => { SL.chooseAugment(S, i); hideModal(); render(); } };
+      showModal('🌈 Choose a Prismatic Quest', S.augmentChoices.map((trait, i) => {
+        const q = SL.PRISMATIC_QUESTS.find(x => x.trait === trait);
+        const t = SL.TRAITS[trait];
+        return { icon: t.icon, name: q.name, desc: q.desc, onClick: () => { SL.chooseAugment(S, i); hideModal(); render(); } };
       }));
     } else if (S.phase === 'over') {
       showModal('💀 Eliminated on round ' + S.round + ' (' + S.stage + '-' + (((S.round - 1) % 4) + 1) + ')',
@@ -380,5 +382,6 @@
   };
 
   // watch for phase transitions to start combat loop automatically after Fight
+  document.querySelector('header h1').textContent = MODE === 'vault' ? '🏺 Starline Vault' : '⭐ Starline Trials';
   render();
 })();

@@ -173,25 +173,22 @@ function emblemFor(component) {
   return { id: 'emblem_' + c.trait, name: t.name + ' Emblem', icon: t.icon, emblem: c.trait, stats: {}, desc: 'Holder gains the ' + t.name + ' trait' };
 }
 
-/* ---------------- Augments ---------------- */
-const AUGMENTS = [
-  { id: 'gold1', name: 'Opening Act', desc: '+12 gold now', fx: s => { s.gold += 12; } },
-  { id: 'gold2', name: 'Encore', desc: '+6 gold now and +1 gold every round', fx: s => { s.gold += 6; s.mods.goldPerRound += 1; } },
-  { id: 'reroll1', name: 'Soundcheck', desc: 'Rerolls cost 1 this game', fx: s => { s.mods.rerollCost = 1; } },
-  { id: 'xp1', name: 'Warm-up', desc: '+8 XP now', fx: s => { gainXP(s, 8); } },
-  { id: 'shop1', name: 'Big Roster', desc: 'Shop has 6 slots instead of 5', fx: s => { s.mods.shopSlots = 6; } },
-  { id: 'hp1', name: 'Crowd Favorite', desc: 'Team gains +8% max HP', fx: s => { s.mods.teamHpPct += 8; } },
-  { id: 'ad1', name: 'Louder', desc: 'Team gains +10% AD', fx: s => { s.mods.teamAdPct += 10; } },
-  { id: 'ap1', name: 'Amplified', desc: 'Team gains +20 AP', fx: s => { s.mods.teamAp += 20; } },
-  { id: 'as1', name: 'Double Time', desc: 'Team gains +15% attack speed', fx: s => { s.mods.teamAsPct += 15; } },
-  { id: 'dr1', name: 'Soundproofing', desc: 'Team takes 10% less damage', fx: s => { s.mods.teamDrPct += 10; } },
-  { id: 'interest', name: 'Sponsor', desc: 'Interest cap raised to 8', fx: s => { s.mods.interestCap = 8; } },
-  { id: 'item1', name: 'Roadie', desc: 'Gain 2 random components', fx: s => { s.inventory.push(pickComp(s), pickComp(s)); } },
-  { id: 'hype1', name: 'Hype Train', desc: '+150 Hype now', fx: s => { addHype(s, 150); } },
-  { id: 'streak1', name: 'Momentum', desc: 'Win streaks give +1 extra gold', fx: s => { s.mods.streakBonus = 1; } },
-  { id: 'quest_ember', name: 'Prismatic Quest: Crescendo', desc: 'Win a combat with 6+ active traits → Ember goes Prismatic', questTrait: 'ember', questCheck: s => s.lastCombatTraits >= 6 && s.lastCombatWon, fx: s => { s.prismaticQuests.push('ember'); } },
-  { id: 'quest_pulse', name: 'Prismatic Quest: Feedback Loop', desc: 'Reach 1000 Hype → Pulse goes Prismatic', questTrait: 'pulse', questCheck: s => s.hype >= 1000, fx: s => { s.prismaticQuests.push('pulse'); } },
-  { id: 'quest_arcane', name: 'Prismatic Quest: Full Band', desc: 'Field 5+ different non-unique traits at once → Arcane goes Prismatic', questTrait: 'arcane', questCheck: s => countActiveTraits(s) >= 5, fx: s => { s.prismaticQuests.push('arcane'); } },
+/* ---------------- Prismatic quests (one baseline quest per trait) ---------------- */
+/* Augment rounds offer ONLY prismatic quests. Picking one activates that trait's
+ * quest; completing it pushes the trait to its Prismatic tier. */
+const PRISMATIC_QUESTS = [
+  { trait: 'pulse',     name: 'Prismatic Quest: Feedback Loop',  desc: 'Reach 1000 Hype → Pulse goes Prismatic',            check: (s) => s.hype >= 1000 },
+  { trait: 'mixer',     name: 'Prismatic Quest: Full Mix',       desc: 'Allocate the full Decibel budget → Mixer goes Prismatic', check: (s) => { const f = computeEffects(s).effects; return f.db > 0 && (s.mixer.hp + s.mixer.ad + s.mixer.ap + s.mixer.gold) >= f.db; } },
+  { trait: 'headliner', name: 'Prismatic Quest: Encore Encore',  desc: 'Release a tier-2 Headliner song (6+ stars) → Headliner goes Prismatic', check: (s) => computeEffects(s).effects.hlStars >= 6 },
+  { trait: 'resonance', name: 'Prismatic Quest: Full Circle',    desc: 'Field all 3 Resonance units at once → Resonance goes Prismatic', check: (s) => s.resonanceUnits.every(id => s.board.some(u => u.unitId === id)) },
+  { trait: 'ember',     name: 'Prismatic Quest: Crescendo',      desc: 'Win a combat with 6+ active traits → Ember goes Prismatic', check: (s) => s.lastCombatWon === true && s.lastCombatTraits >= 6 },
+  { trait: 'frost',     name: 'Prismatic Quest: Deep Freeze',    desc: 'Win 3 combats in a row → Frostbite goes Prismatic',    check: (s) => s.streak >= 3 },
+  { trait: 'volt',      name: 'Prismatic Quest: High Voltage',   desc: 'Field 4 unique Voltaic units → Voltaic goes Prismatic', check: (s, c) => new Set(s.board.filter(u => unitTraits(s, u).includes('volt')).map(u => u.unitId)).size >= 4 },
+  { trait: 'grove',     name: 'Prismatic Quest: Circle of Life', desc: '3-star a unit while Grove 2+ is active → Grove goes Prismatic', check: (s, c) => (c.grove || 0) >= 2 && (s.board.some(u => u.star === 3) || s.bench.some(u => u.star === 3)) },
+  { trait: 'iron',      name: 'Prismatic Quest: Unbreakable',    desc: 'Reach level 10 → Ironclad goes Prismatic',             check: (s) => s.level >= 10 },
+  { trait: 'blade',     name: 'Prismatic Quest: Blade Storm',    desc: 'Field 5 Bladedancer units → Bladedancer goes Prismatic', check: (s, c) => (c.blade || 0) >= 5 },
+  { trait: 'arcane',    name: 'Prismatic Quest: Full Band',      desc: 'Have 5+ different non-unique traits active → Arcane goes Prismatic', check: (s) => countActiveTraits(s) >= 5 },
+  { trait: 'warden',    name: 'Prismatic Quest: Last Bastion',   desc: 'Win a combat with Warden 4+ active → Warden goes Prismatic', check: (s, c) => s.lastCombatWon === true && (c.warden || 0) >= 4 },
 ];
 
 /* ---------------- Economy / progression tables ---------------- */
@@ -215,8 +212,12 @@ const AUGMENT_ROUNDS = [4, 9, 14, 19];
 const ELITE_ROUNDS = [5, 10, 15, 20];
 
 /* ---------------- Game state ---------------- */
-function createGame(seed) {
+/* opts.mode: 'trials' (default) or 'vault' (Choncc's-Treasure-style:
+ * start with a random 5-cost, all units unlocked, boosted 5-cost shop odds,
+ * loot orbs after carousels, comeback cache below 50 HP). */
+function createGame(seed, opts) {
   const s = {
+    mode: (opts && opts.mode) || 'trials',
     rng: (seed >>> 0) || 1,
     round: 1, stage: 1,
     hp: 100, gold: 8, level: 2, xp: 0,
@@ -246,8 +247,18 @@ function createGame(seed) {
   UNITS.forEach(u => { s.pool[u.id] = POOL_COPIES[u.cost]; });
   const candidates = shuffle(s, UNITS.map(u => u.id).filter(id => UNIT_BY_ID[id].cost >= 2 && UNIT_BY_ID[id].cost <= 4));
   s.resonanceUnits = candidates.slice(0, 3);
+  if (s.mode === 'vault') {
+    s.unlocked = UNITS.map(u => u.id);
+    const fives = UNITS.filter(u => u.cost === 5);
+    const id = pick(s, fives).id;
+    s.pool[id] -= 1;
+    s.board.push({ uid: 'u' + (++uidCounter), unitId: id, star: 1, items: [] });
+    s.gold += 4;
+    s.vaultComeback = false;
+    logMsg(s, '🏺 Vault run: you start with ' + UNIT_BY_ID[id].glyph + ' ' + UNIT_BY_ID[id].name + ' (5-cost)!');
+  }
   startRound(s);
-  logMsg(s, 'The Starline Trials begin. Survive all ' + TOTAL_ROUNDS + ' rounds!');
+  logMsg(s, (s.mode === 'vault' ? 'The Starline Vault — treasure run.' : 'The Starline Trials begin.') + ' Survive all ' + TOTAL_ROUNDS + ' rounds!');
   return s;
 }
 function logMsg(s, msg) { s.log.push({ round: s.round, msg }); if (s.log.length > 80) s.log.shift(); }
@@ -345,8 +356,13 @@ function computeEffects(s) {
 }
 
 /* ---------------- Shop / economy ---------------- */
+function shopOddsFor(s) {
+  const o = SHOP_ODDS[s.level].slice();
+  if (s.mode === 'vault') { o[4] += 12; o[0] = Math.max(0, o[0] - 12); }
+  return o;
+}
 function rollShop(s) {
-  const odds = SHOP_ODDS[s.level];
+  const odds = shopOddsFor(s);
   const slots = s.mods.shopSlots;
   const out = [];
   for (let i = 0; i < slots; i++) {
@@ -542,11 +558,13 @@ function checkQuests(s) {
       }
     }
   });
-  // prismatic quests from augments
-  AUGMENTS.forEach(a => {
-    if (a.questTrait && s.prismaticQuests.includes(a.id) && !s.prismaticTraits[a.questTrait] && a.questCheck(s)) {
-      s.prismaticTraits[a.questTrait] = true;
-      logMsg(s, '🌈 PRISMATIC: ' + TRAITS[a.questTrait].name + ' reached its Prismatic tier!');
+  // prismatic quests (baseline: one per trait, activated via prismatic augments)
+  s.prismaticQuests.forEach(trait => {
+    if (s.prismaticTraits[trait]) return;
+    const q = PRISMATIC_QUESTS.find(x => x.trait === trait);
+    if (q && q.check(s, counts)) {
+      s.prismaticTraits[trait] = true;
+      logMsg(s, '🌈 PRISMATIC: ' + TRAITS[trait].name + ' reached its Prismatic tier!');
     }
   });
 }
@@ -577,16 +595,19 @@ function startRound(s) {
   if (CAROUSEL_ROUNDS.includes(s.round)) {
     s.phase = 'carousel';
     s.carouselOffers = [0, 1, 2].map(() => {
-      const cost = s.round >= 18 ? pick(s, [4, 5, 5]) : pick(s, [3, 4, 4]);
+      const cost = s.mode === 'vault' ? pick(s, [4, 5, 5]) : s.round >= 18 ? pick(s, [4, 5, 5]) : pick(s, [3, 4, 4]);
       const pool = UNITS.filter(u => u.cost === cost);
       return { unitId: pick(s, pool).id, item: rnd(s) < 0.6 ? randomFullItem(s) : pickComp(s) };
     });
     return { carousel: s.carouselOffers };
   }
   if (AUGMENT_ROUNDS.includes(s.round)) {
-    s.augmentChoices = shuffle(s, AUGMENTS.filter(a => !a.questTrait || !s.prismaticQuests.includes(a.id)).concat([])).slice(0, 3).map(a => a.id);
-    s.phase = 'augment';
-    return { augments: s.augmentChoices };
+    const avail = PRISMATIC_QUESTS.filter(q => !s.prismaticTraits[q.trait] && !s.prismaticQuests.includes(q.trait));
+    if (avail.length) {
+      s.augmentChoices = shuffle(s, avail.slice()).slice(0, 3).map(q => q.trait);
+      s.phase = 'augment';
+      return { augments: s.augmentChoices };
+    }
   }
   s.phase = 'planning';
   s.shop = rollShop(s);
@@ -622,17 +643,25 @@ function chooseCarousel(s, idx) {
   } else u.items.push(offer.item);
   s.carouselOffers = null;
   logMsg(s, '🎠 Picked ' + UNIT_BY_ID[offer.unitId].name + ' holding ' + itemName(offer.item) + '.');
+  if (s.mode === 'vault') {
+    // loot orb after every carousel
+    const g = 5 + s.stage * 2;
+    s.gold += g;
+    let extra = '+' + g + ' gold';
+    if (rnd(s) < 0.6) { const c = pickComp(s); s.inventory.push(c); extra += ' + ' + COMPONENTS[c].icon + ' ' + COMPONENTS[c].name; }
+    if (rnd(s) < 0.25) { const d = pickComp(s); s.inventory.push(d); extra += ' + ' + COMPONENTS[d].icon; }
+    logMsg(s, '🏺 Loot orb: ' + extra + '!');
+  }
   advance(s);
   return { ok: true };
 }
 function chooseAugment(s, idx) {
   if (s.phase !== 'augment' || !s.augmentChoices) return { ok: false };
-  const id = s.augmentChoices[idx];
-  const a = AUGMENTS.find(x => x.id === id);
-  if (!a) return { ok: false };
-  a.fx(s);
-  if (a.questTrait) logMsg(s, '📜 Prismatic Quest accepted: ' + a.name);
-  else logMsg(s, '🎶 Augment: ' + a.name);
+  const trait = s.augmentChoices[idx];
+  const q = PRISMATIC_QUESTS.find(x => x.trait === trait);
+  if (!q) return { ok: false };
+  s.prismaticQuests.push(trait);
+  logMsg(s, '🌈 Prismatic Quest accepted: ' + q.name + ' — ' + q.desc);
   s.augmentChoices = null;
   advance(s);
   return { ok: true };
@@ -1004,6 +1033,13 @@ function endCombat(s, won) {
   checkQuests(s);
   s.stats.maxGold = Math.max(s.stats.maxGold, s.gold);
   checkQuests(s);
+  if (s.mode === 'vault' && !s.vaultComeback && s.hp < 50 && s.hp > 0) {
+    s.vaultComeback = true;
+    const item = randomFullItem(s);
+    s.inventory.push(item, pickComp(s));
+    s.gold += 15;
+    logMsg(s, '🏺 Comeback cache (below 50 HP): +15 gold, ' + ITEMS[item].icon + ' ' + ITEMS[item].name + ' + a component!');
+  }
   if (s.hp <= 0 || (s.round >= TOTAL_ROUNDS && !won)) { s.phase = 'over'; s.combat = null; return; }
   s.combat = null;
   advance(s);
@@ -1016,7 +1052,7 @@ function fastForwardCombat(s) {
 
 /* ---------------- Public API ---------------- */
 return {
-  TRAITS, UNIQUE_TRAITS, UNITS, UNIT_BY_ID, QUESTS, AUGMENTS, COMPONENTS, ITEMS, RECIPES,
+  TRAITS, UNIQUE_TRAITS, UNITS, UNIT_BY_ID, QUESTS, PRISMATIC_QUESTS, COMPONENTS, ITEMS, RECIPES,
   SHOP_ODDS, XP_NEXT, TOTAL_ROUNDS, CAMP_ROUNDS, CAROUSEL_ROUNDS, AUGMENT_ROUNDS, ELITE_ROUNDS, HYPE_REWARDS,
   createGame, startRound, buyShop, rerollShop, buyXP, placeUnit, sellUnit, equipItem, combineInventory, makeEmblem, setMixer,
   chooseAugment, chooseCarousel, claimCamp, beginCombat, stepCombat, fastForwardCombat,

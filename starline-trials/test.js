@@ -5,8 +5,8 @@
 'use strict';
 const SL = require('./engine.js');
 
-function botPlay(seed, verbose) {
-  const s = SL.createGame(seed);
+function botPlay(seed, verbose, opts) {
+  const s = SL.createGame(seed, opts);
   let guard = 0;
   while (s.phase !== 'over' && s.phase !== 'victory' && guard++ < 500) {
     if (s.phase === 'camp') { SL.claimCamp(s); continue; }
@@ -18,7 +18,11 @@ function botPlay(seed, verbose) {
       SL.chooseCarousel(s, idx);
       continue;
     }
-    if (s.phase === 'augment') { SL.chooseAugment(s, seed % 3); continue; }
+    if (s.phase === 'augment') {
+      s.augmentChoices.forEach(t => { if (!SL.PRISMATIC_QUESTS.some(q => q.trait === t)) throw new Error('non-prismatic augment offered: ' + t); });
+      SL.chooseAugment(s, seed % s.augmentChoices.length);
+      continue;
+    }
     if (s.phase === 'planning') {
       // equip any items onto board units
       for (let i = s.inventory.length - 1; i >= 0 && s.board.length; i--) {
@@ -115,6 +119,31 @@ assert(r2.ok, 'combat starts with units on board');
 SL.fastForwardCombat(s2);
 assert(s2.phase !== 'combat', 'combat resolves');
 assert(s2.lastCombatWon === true || s2.lastCombatWon === false, 'combat outcome recorded');
+
+// vault mode checks
+const sv = SL.createGame(555, { mode: 'vault' });
+assert(sv.mode === 'vault', 'vault mode set');
+assert(sv.board.length === 1 && SL.UNIT_BY_ID[sv.board[0].unitId].cost === 5, 'vault starts with a random 5-cost on board');
+assert(sv.unlocked.length === SL.UNITS.length, 'vault unlocks all units');
+// vault bot games
+for (let seed = 1; seed <= 10; seed++) {
+  try {
+    const s = botPlay(seed * 104729, false, { mode: 'vault' });
+    assert(['over', 'victory'].includes(s.phase), `vault seed ${seed}: ended in ${s.phase}`);
+  } catch (e) { failures++; console.error('FAIL vault seed ' + seed + ': ' + e.message); }
+}
+// prismatic quest completion: force hype quest
+const sp = SL.createGame(777);
+sp.phase = 'augment'; sp.augmentChoices = ['pulse', 'ember', 'iron'];
+SL.chooseAugment(sp, 0);
+assert(sp.prismaticQuests.includes('pulse'), 'prismatic quest activated');
+SL.addHype(sp, 1000);
+SL.checkQuests(sp);
+assert(sp.prismaticTraits.pulse === true, 'pulse went prismatic at 1000 hype');
+// every trait has a baseline prismatic quest
+SL.TRAITS && Object.keys(SL.TRAITS).forEach(t => {
+  assert(SL.PRISMATIC_QUESTS.some(q => q.trait === t), 'trait ' + t + ' has a baseline prismatic quest');
+});
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

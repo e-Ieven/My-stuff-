@@ -32,7 +32,9 @@ simulates 30 full games headlessly against the engine and checks invariants.
   (12 synergies + unique 5-cost traits).
 - **Unlock quests**: 9 powerful units start locked; completing their quest
   (3-star a unit, reach level 9, field 4 unique Ember units…) adds them to your shop.
-- **Prismatic Quests** (augments): fulfill a condition to push a trait Prismatic.
+- **Prismatic Quests only**: augment rounds offer nothing but Prismatic Quests, and
+  **every trait has a baseline prismatic quest** — pick one of 3 to activate its quest;
+  complete the condition to push that trait to its Prismatic tier.
 - **Hype**: Pulse units generate Hype in combat; thresholds grant gold, items, stats.
 - **Mixer (Decibels)**: allocate dB between Health / AD / AP / Gold-on-kill; your team
   gets half the mix.
@@ -46,5 +48,8 @@ simulates 30 full games headlessly against the engine and checks invariants.
 
 - `index.html` — page and styles
 - `engine.js` — pure game logic (no DOM), also loadable in Node
-- `ui.js` — rendering and input
+- `ui.js` — rendering and input (mode via `window.SL_MODE`)
 - `test.js` — headless simulation tests (`node test.js`)
+
+A second version, **Starline Vault** (treasure mode: random 5-cost start, loot orbs,
+comeback cache), lives in [`../starline-vault/`](../starline-vault/) and shares this engine.
