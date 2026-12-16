@@ -32,9 +32,11 @@ simulates 30 full games headlessly against the engine and checks invariants.
   (12 synergies + unique 5-cost traits).
 - **Unlock quests**: 9 powerful units start locked; completing their quest
   (3-star a unit, reach level 9, field 4 unique Ember units…) adds them to your shop.
-- **Prismatic Quests only**: augment rounds offer nothing but Prismatic Quests, and
-  **every trait has a baseline prismatic quest** — pick one of 3 to activate its quest;
-  complete the condition to push that trait to its Prismatic tier.
+- **Prismatic augments only**: augment rounds offer nothing but gold-tier Prismatic
+  Augments (12 powerful one-time effects).
+- **Trait quests baked into traits**: every trait carries its own prismatic quest —
+  the quest activates the moment the trait is active on your board, and completing its
+  condition pushes that trait to its Prismatic tier.
 - **Hype**: Pulse units generate Hype in combat; thresholds grant gold, items, stats.
 - **Mixer (Decibels)**: allocate dB between Health / AD / AP / Gold-on-kill; your team
   gets half the mix.

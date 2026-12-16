@@ -19,7 +19,7 @@ function botPlay(seed, verbose, opts) {
       continue;
     }
     if (s.phase === 'augment') {
-      s.augmentChoices.forEach(t => { if (!SL.PRISMATIC_QUESTS.some(q => q.trait === t)) throw new Error('non-prismatic augment offered: ' + t); });
+      s.augmentChoices.forEach(id => { if (!SL.PRISMATIC_AUGMENTS.some(a => a.id === id)) throw new Error('non-prismatic augment offered: ' + id); });
       SL.chooseAugment(s, seed % s.augmentChoices.length);
       continue;
     }
@@ -132,18 +132,25 @@ for (let seed = 1; seed <= 10; seed++) {
     assert(['over', 'victory'].includes(s.phase), `vault seed ${seed}: ended in ${s.phase}`);
   } catch (e) { failures++; console.error('FAIL vault seed ' + seed + ': ' + e.message); }
 }
-// prismatic quest completion: force hype quest
+// prismatic quests are baked into traits: activating the trait activates the quest
 const sp = SL.createGame(777);
-sp.phase = 'augment'; sp.augmentChoices = ['pulse', 'ember', 'iron'];
-SL.chooseAugment(sp, 0);
-assert(sp.prismaticQuests.includes('pulse'), 'prismatic quest activated');
+sp.phase = 'planning';
+sp.board.push({ uid: 'q1', unitId: 'spark', star: 1, items: [] }); // spark has pulse
+SL.checkQuests(sp);
+assert(!sp.prismaticTraits.pulse, 'pulse not prismatic before quest condition');
 SL.addHype(sp, 1000);
 SL.checkQuests(sp);
-assert(sp.prismaticTraits.pulse === true, 'pulse went prismatic at 1000 hype');
-// every trait has a baseline prismatic quest
-SL.TRAITS && Object.keys(SL.TRAITS).forEach(t => {
-  assert(SL.PRISMATIC_QUESTS.some(q => q.trait === t), 'trait ' + t + ' has a baseline prismatic quest');
+assert(sp.prismaticTraits.pulse === true, 'pulse went prismatic at 1000 hype with quest auto-active');
+// every trait has a quest baked in
+Object.keys(SL.TRAITS).forEach(t => {
+  assert(SL.TRAITS[t].quest && typeof SL.TRAITS[t].quest.check === 'function', 'trait ' + t + ' has a baked-in prismatic quest');
 });
+// prismatic augments are offered and apply
+const sa = SL.createGame(778);
+sa.phase = 'augment'; sa.augmentChoices = ['golden_start', 'hype_machine', 'second_wind'];
+const g0 = sa.gold;
+SL.chooseAugment(sa, 0);
+assert(sa.gold >= g0 + 20 && sa.augmentsTaken.includes('golden_start'), 'prismatic augment applied once');
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

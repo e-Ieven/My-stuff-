@@ -202,7 +202,7 @@
         pips += '<span class="pip' + (prism ? ' on p' : '') + '"></span>';
       }
       row.innerHTML = '<span class="ticon">' + def.icon + '</span><span>' + def.name + ' <b>' + c + '</b></span><span class="pips">' + pips + '</span>';
-      row.title = (def.desc || def.kind) + (def.bps ? ' — breakpoints: ' + def.bps.join('/') + (def.prismatic ? '/' + def.prismatic + ' (prismatic)' : '') : '');
+      row.title = (def.desc || def.kind) + (def.bps ? ' — breakpoints: ' + def.bps.join('/') + (def.prismatic ? '/' + def.prismatic + ' (prismatic)' : '') : '') + (def.quest ? ' | Quest "' + def.quest.name + '": ' + def.quest.desc + (S.prismaticTraits[t] ? ' ✅' : '') : '');
       el.appendChild(row);
     });
   }
@@ -278,10 +278,9 @@
         onClick: () => { SL.chooseCarousel(S, i); hideModal(); render(); },
       })));
     } else if (S.phase === 'augment') {
-      showModal('🌈 Choose a Prismatic Quest', S.augmentChoices.map((trait, i) => {
-        const q = SL.PRISMATIC_QUESTS.find(x => x.trait === trait);
-        const t = SL.TRAITS[trait];
-        return { icon: t.icon, name: q.name, desc: q.desc, onClick: () => { SL.chooseAugment(S, i); hideModal(); render(); } };
+      showModal('🌈 Choose a Prismatic Augment', S.augmentChoices.map((id, i) => {
+        const a = SL.PRISMATIC_AUGMENTS.find(x => x.id === id);
+        return { icon: '🌈', name: a.name, desc: a.desc, onClick: () => { SL.chooseAugment(S, i); hideModal(); render(); } };
       }));
     } else if (S.phase === 'over') {
       showModal('💀 Eliminated on round ' + S.round + ' (' + S.stage + '-' + (((S.round - 1) % 4) + 1) + ')',
@@ -343,7 +342,7 @@
     handlePhaseModals();
     $('oppLabel').textContent = (S.phase === 'combat' && S.combat)
       ? (S.combat.elite ? '⚡ ELITE opponent' : 'Opponent') + ' — round ' + S.round
-      : 'Your board — drag units between bench and board. Board size = level (' + S.board.length + '/' + S.level + ')';
+      : 'Your board — drag units between bench and board. Board size = level (' + S.board.length + '/' + SL.boardSize(S) + ')';
     $('btnSell').style.display = (sel && sel.type === 'unit') ? '' : 'none';
   }
 

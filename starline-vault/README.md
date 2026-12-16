@@ -9,9 +9,9 @@ random high-cost" limited mode. Same engine and rules, different run:
 - **Loot orbs after every carousel**: bonus gold and components.
 - **Comeback cache**: the first time you drop below 50 HP you get +15 gold, a full item
   and a component.
-- Augment rounds offer **only Prismatic Quests**, and **every trait has a baseline
-  prismatic quest** — pick one of 3 each augment round and complete its condition to
-  push that trait to its Prismatic tier.
+- Augment rounds offer **only Prismatic Augments** (gold-tier effects). Every trait's
+  prismatic quest is baked into the trait and activates automatically while the trait
+  is active on your board.
 
 ## Play
 
