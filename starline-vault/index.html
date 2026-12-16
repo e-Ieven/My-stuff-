@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Starline Vault — offline PvE auto-battler (treasure mode)</title>
+<!-- Same game as ../starline-trials, in vault mode: random 5-cost start,
+     all units unlocked, boosted 5-cost odds, loot orbs after carousels,
+     comeback cache below 50 HP, prismatic-quest-only augments. -->
+<style>
+  :root {
+    --bg: #0d0a14; --bg-card: #17121f; --bg-input: #221a30; --line: #322847;
+    --text: #f0e9f7; --text-dim: #9a8fb0;
+    --accent: #d4a437; --accent-soft: rgba(212,164,55,.16);
+    --danger: #ff5c7a; --ok: #4ade80; --gold: #ffd43b;
+    --bronze: #cd7f32; --silver: #c0c0c0; --golden: #ffd700; --prismatic: #ff7bff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+  header { display: flex; align-items: center; gap: 16px; padding: 8px 14px; background: var(--bg-card); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 16px; color: var(--accent); margin-right: 8px; white-space: nowrap; }
+  .stat { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .stat b { font-variant-numeric: tabular-nums; }
+  .xpbar { width: 70px; height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden; }
+  .xpbar > div { height: 100%; background: var(--accent); }
+  .hypebar { width: 110px; height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden; }
+  .hypebar > div { height: 100%; background: linear-gradient(90deg, #ff7bff, #d4a437); }
+  main { display: flex; gap: 10px; padding: 10px; align-items: flex-start; }
+  #left { flex: 0 0 auto; }
+  #side { flex: 1 1 260px; min-width: 240px; max-width: 340px; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin-bottom: 6px; }
+  #boardWrap { position: relative; width: 616px; }
+  #board { display: grid; grid-template-columns: repeat(7, 84px); grid-auto-rows: 74px; gap: 2px; }
+  .hex { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #1d1626; position: relative; display: flex; align-items: center; justify-content: center; }
+  .hex.enemyzone { background: #2b1a24; }
+  #unitLayer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .unit { position: absolute; width: 84px; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; transition: transform .12s linear; }
+  .unit .bar > div { transition: width .15s linear; }
+  .unit.hitflash .glyph { animation: hitflash .25s; }
+  @keyframes hitflash { 0% { transform: scale(1.6); filter: brightness(2.2) drop-shadow(0 0 8px #fff); } 100% { transform: scale(1); } }
+  .unit.dying { animation: die .45s forwards; }
+  @keyframes die { to { opacity: 0; filter: grayscale(1) brightness(1.6); } }
+  .proj { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none; z-index: 6; transition: transform .18s linear; box-shadow: 0 0 8px currentColor; }
+  .castRing { position: absolute; width: 84px; height: 74px; margin: 0; border: 3px solid; border-radius: 50%; pointer-events: none; z-index: 6; animation: ring .55s forwards; }
+  @keyframes ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+  #boardWrap.shake { animation: shake .3s; }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,2px); } 50% { transform: translate(4px,-2px); } 75% { transform: translate(-2px,-2px); } }
+  .unit .glyph { font-size: 26px; line-height: 1; filter: drop-shadow(0 0 6px currentColor); }
+  .unit .nm { font-size: 9px; color: var(--text-dim); max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unit .stars { font-size: 9px; color: var(--golden); }
+  .bar { width: 80%; height: 5px; background: #000a; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+  .bar > div { height: 100%; }
+  .hpbar > div { background: var(--ok); }
+  .manabar > div { background: #4dabf7; }
+  .unit.selected { outline: 2px solid var(--gold); outline-offset: -2px; }
+  .unit.dead { opacity: .25; }
+  .float { position: absolute; pointer-events: none; font-weight: 700; font-size: 13px; text-shadow: 0 1px 3px #000; animation: rise 1s forwards; z-index: 5; }
+  @keyframes rise { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
+  #bench, #shop { display: flex; gap: 6px; margin-top: 8px; }
+  .slot { width: 84px; min-height: 74px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; position: relative; }
+  .slot .glyph { font-size: 24px; }
+  .slot .nm { font-size: 9px; color: var(--text-dim); }
+  .slot .cost { position: absolute; top: 2px; left: 5px; color: var(--gold); font-size: 11px; font-weight: 700; }
+  .slot .stars { font-size: 9px; color: var(--golden); }
+  .slot.shopcard { cursor: pointer; border-color: #4a3a63; }
+  .slot.shopcard:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .slot.shopcard.empty { opacity: .35; cursor: default; }
+  .slot.selected { outline: 2px solid var(--gold); }
+  .traits-line { font-size: 9px; color: var(--text-dim); }
+  #controls { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  button { background: var(--accent); color: #1a1206; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button:hover { filter: brightness(1.12); }
+  button:disabled { background: #3a3049; color: var(--text-dim); cursor: default; }
+  button.secondary { background: var(--bg-input); color: var(--text); border: 1px solid var(--line); }
+  button.danger { background: var(--danger); color: #fff; }
+  #inventory { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .item { width: 46px; height: 46px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 20px; }
+  .item small { font-size: 8px; color: var(--text-dim); }
+  .item.selected { outline: 2px solid var(--gold); }
+  .traitrow { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 12px; }
+  .traitrow .ticon { width: 20px; text-align: center; }
+  .traitrow .pips { margin-left: auto; display: flex; gap: 2px; }
+  .pip { width: 12px; height: 6px; border-radius: 2px; background: var(--bg-input); }
+  .pip.on.b { background: var(--bronze); } .pip.on.s { background: var(--silver); } .pip.on.g { background: var(--golden); } .pip.on.p { background: var(--prismatic); box-shadow: 0 0 6px var(--prismatic); }
+  .quest { font-size: 12px; padding: 2px 0; color: var(--text-dim); }
+  .quest.done { color: var(--ok); text-decoration: line-through; }
+  #log { font-size: 11px; color: var(--text-dim); max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .mixrow { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 12px; }
+  .mixrow .lbl { width: 110px; }
+  .mixrow button { padding: 2px 8px; font-size: 12px; }
+  .mixrow .val { width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 20; }
+  #modal.open { display: flex; }
+  #modal .box { background: var(--bg-card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; max-width: 720px; text-align: center; }
+  #modal h2 { margin-bottom: 12px; color: var(--accent); }
+  #modal .choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .choice { width: 190px; background: var(--bg-input); border: 1px solid var(--line); border-radius: 10px; padding: 14px; cursor: pointer; }
+  .choice:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .choice .cicon { font-size: 34px; }
+  .choice .cname { font-weight: 700; margin: 6px 0 4px; }
+  .choice .cdesc { font-size: 12px; color: var(--text-dim); }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--bg-card); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 18px; display: none; z-index: 30; max-width: 80%; }
+  .hint { font-size: 11px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
+  #oppLabel { font-size: 11px; color: var(--danger); height: 14px; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏺 Starline Vault</h1>
+  <span class="stat">❤️ <b id="hHp">100</b></span>
+  <span class="stat">🪙 <b id="hGold">0</b></span>
+  <span class="stat">⭐ Lv <b id="hLevel">2</b> <span class="xpbar"><div id="hXp"></div></span></span>
+  <span class="stat">🔥 <b id="hStreak">—</b></span>
+  <span class="stat">📈 Hype <b id="hHype">0</b> <span class="hypebar"><div id="hHypeBar"></div></span></span>
+  <span class="stat">🏟️ <b id="hRound">1-1</b></span>
+  <span class="stat" id="hEgg" style="display:none">🥚 <b id="eggN"></b></span>
+  <span style="flex:1"></span>
+  <span class="stat" id="hPhase"></span>
+</header>
+<main>
+  <div id="left">
+    <div id="oppLabel"></div>
+    <div id="boardWrap"><div id="board"></div></div>
+    <div class="hint">Bench (click-select, then click a slot):</div>
+    <div id="bench"></div>
+    <div id="controls">
+      <button id="btnReroll">🎲 Reroll (2g)</button>
+      <button id="btnXp">📚 Buy XP (4g)</button>
+      <button id="btnSell" class="danger" style="display:none">Sell</button>
+      <button id="btnFight">⚔️ Fight! (no timer — start when ready)</button>
+      <button id="btnSpeed" class="secondary" style="display:none">▶ 1x</button>
+    </div>
+    <div class="hint">Shop — click a card to buy. Click two components in the stash to combine; Charm + component makes a trait Emblem:</div>
+    <div id="shop"></div>
+    <div class="hint">Stash — click an item, then click a unit to equip:</div>
+    <div id="inventory"></div>
+  </div>
+  <div id="side">
+    <div class="card"><h2>Active Traits</h2><div id="traits"></div></div>
+    <div class="card" id="mixerCard" style="display:none"><h2>🎚️ Mixer (Decibels)</h2><div id="mixer"></div><div class="hint" id="mixerBudget"></div></div>
+    <div class="card"><h2>🔓 Unlock Quests</h2><div id="quests"></div></div>
+    <div class="card"><h2>📜 Log</h2><div id="log"></div></div>
+  </div>
+</main>
+<div id="modal"><div class="box"><h2 id="modalTitle"></h2><div class="choices" id="modalChoices"></div><div id="modalExtra"></div></div></div>
+<div id="toast"></div>
+<script>window.SL_MODE = 'vault';</script>
+<script src="../starline-trials/engine.js"></script>
+<script src="../starline-trials/ui.js"></script>
+</body>
+</html>
