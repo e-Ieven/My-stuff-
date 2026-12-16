@@ -153,6 +153,8 @@ SL.chooseAugment(sa, 0);
 assert(sa.gold >= g0 + 20 && sa.augmentsTaken.includes('golden_start'), 'prismatic augment applied once');
 // golden egg: in pool, ticks over rounds, hatches with massive loot
 assert(SL.PRISMATIC_AUGMENTS.some(a => a.id === 'golden_egg'), 'golden egg is in the prismatic augment pool');
+assert(SL.PRISMATIC_AUGMENTS.some(a => a.id === 'spotlight_deal'), 'delayed 5-cost+item augment (Spotlight Deal) is in the pool');
+assert(SL.PRISMATIC_AUGMENTS.length >= 25, 'pool covers the official prismatic archetypes (' + SL.PRISMATIC_AUGMENTS.length + ' augments)');
 const se = SL.createGame(779);
 se.phase = 'augment'; se.augmentChoices = ['golden_egg', 'golden_start', 'second_wind'];
 SL.chooseAugment(se, 0);

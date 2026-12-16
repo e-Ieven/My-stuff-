@@ -204,6 +204,30 @@ const PRISMATIC_AUGMENTS = [
   { id: 'interest_king',   name: 'Interest King',     desc: 'Interest cap raised to 10', fx: s => { s.mods.interestCap = 10; } },
   { id: 'second_wind',     name: 'Second Wind',       desc: 'Restore 30 HP', fx: s => { s.hp = Math.min(100, s.hp + 30); } },
   { id: 'golden_egg',      name: 'Golden Egg',        desc: 'Hatches after 5 rounds into massive loot: 30 gold, 3 full items, a 5-cost, and a Prismatic trait', fx: s => { s.egg = { roundsLeft: 5 }; } },
+  // --- added from the official prismatic archetypes (original names/effects) ---
+  { id: 'spotlight_deal',  name: 'Spotlight Deal',    desc: 'Gain a random 5-cost holding a full item — it joins your bench at stage 6 and can\'t be fielded before', fx: s => { const fives = UNITS.filter(u => u.cost === 5); s.pendingDrop = { unitId: pick(s, fives).id, item: randomFullItem(s), stage: 6 }; } },
+  { id: 'momentum',        name: 'Momentum',          desc: '+10 XP now; +2 XP every time you buy XP', fx: s => { gainXP(s, 10); s.mods.xpPerBuy += 2; } },
+  { id: 'ascension',       name: 'Ascension',         desc: 'At level 6 gain a component; at level 9 gain a random 2-star 5-cost', fx: s => { s.mods.ascension = true; } },
+  { id: 'intermission',    name: 'Intermission',      desc: 'Shop disabled for 3 rounds, then +32 XP', fx: s => { s.mods.shopDisabledUntil = s.round + 3; s.mods.pendingXp = { round: s.round + 3, xp: 32 }; } },
+  { id: 'shapeshift',      name: 'Shapeshift',        desc: 'Board units become random units one cost tier higher (max 5-cost); items reforged; +1 full item', fx: s => {
+      s.board.forEach(u => { const def = UNIT_BY_ID[u.unitId]; const nc = Math.min(5, def.cost + 1); const pool = UNITS.filter(x => x.cost === nc); u.unitId = pick(s, pool).id; });
+      s.board.forEach(u => { u.items.forEach(it => s.inventory.push(it)); u.items = []; });
+      s.inventory.push(randomFullItem(s));
+    } },
+  { id: 'star_parcel',     name: 'Star Parcel',       desc: 'Gain random units worth 26 gold (at least one 5-cost)', fx: s => { let v = 0; const fives = UNITS.filter(u => u.cost === 5 && s.pool[u.id] > 0); if (fives.length && s.bench.length < 9) { const id = pick(s, fives).id; s.pool[id] -= 1; addUnit(s, s.bench, id, 1); v += 5; } while (v < 26 && s.bench.length < 9) { const c = 1 + Math.floor(rnd(s) * 4); const pool = UNITS.filter(u => u.cost === c && s.pool[u.id] > 0 && s.unlocked.includes(u.id)); if (!pool.length) break; const id = pick(s, pool).id; s.pool[id] -= 1; addUnit(s, s.bench, id, 1); v += c; } } },
+  { id: 'echo_chamber',    name: 'Echo Chamber',     desc: 'Gain 2 copies of champions you already own', fx: s => { const owned = [...new Set(s.board.concat(s.bench).map(u => u.unitId))].filter(id => s.pool[id] > 0); shuffle(s, owned); owned.slice(0, 2).forEach(id => { s.pool[id] -= 1; addUnit(s, s.bench, id, 1); }); } },
+  { id: 'score_big',       name: 'Score Big',         desc: 'Gain 2 Fatespinners now and another after 5 combats', fx: s => { s.inventory.push('fatespinner', 'fatespinner'); s.pendingItems.push({ item: 'fatespinner', afterCombats: 5 }); } },
+  { id: 'relic_cache',     name: 'Relic Cache',       desc: 'Gain 2 full items and a component', fx: s => { s.inventory.push(randomFullItem(s), randomFullItem(s), pickComp(s)); } },
+  { id: 'scaling_stars',   name: 'Scaling Stars',     desc: 'Team gains +3.5% AD and AP per level', fx: s => { s.mods.adPctPerLevel += 3.5; } },
+  { id: 'bloodline',       name: 'Bloodline',         desc: 'Team gains 12% omnivamp', fx: s => { s.mods.omnivamp += 12; } },
+  { id: 'refund_rolls',    name: 'Refund Rolls',      desc: '45% chance each reroll refunds its cost', fx: s => { s.mods.rerollRefund += 0.45; } },
+  { id: 'relic_anvil',     name: 'Relic Anvil',       desc: 'A full item now and after every 10 combats', fx: s => { s.inventory.push(randomFullItem(s)); s.pendingItems.push({ item: 'randomFull', afterCombats: 10 }); } },
+  { id: 'daily_routine',   name: 'Daily Routine',     desc: 'At the start of each stage, gain a random bonus (gold, item or XP)', fx: s => { s.mods.stageBonus = true; } },
+  { id: 'front_row',       name: 'Front Row',         desc: '+30 HP per unit in the front row', fx: s => { s.mods.frontRowHp = 30; } },
+  { id: 'double_headliner', name: 'Double Headliner', desc: 'Gain two 5-costs; while you field a 5-cost, your 1-4 cost units take 8% less damage', fx: s => { for (let k = 0; k < 2; k++) { const fives = UNITS.filter(u => u.cost === 5 && s.pool[u.id] > 0); if (fives.length && s.bench.length < 9) { const id = pick(s, fives).id; s.pool[id] -= 1; addUnit(s, s.bench, id, 1); } } s.mods.lowCostDrIfFive = true; } },
+  { id: 'aim_high',        name: 'Aim High',          desc: 'The first 2 times you buy a locked 5-cost, gain a full item', fx: s => { s.mods.unlockItemCharges += 2; } },
+  { id: 'fan_club',        name: 'Fan Club',          desc: 'After each combat, 50% chance to gain a random champion', fx: s => { s.mods.fanClub = true; } },
+  { id: 'lucky_cache',     name: 'Lucky Cache',       desc: 'At stage 5, gain a full item and 10 gold', fx: s => { s.mods.luckyChest = true; } },
 ];
 function hatchEgg(s) {
   s.gold += 30;
@@ -265,8 +289,12 @@ function createGame(seed, opts) {
     prismaticTraits: {},  // traitId -> true (quest completed; quests are baked into traits)
     augmentsTaken: [],    // prismatic augment ids taken
     egg: null,            // {roundsLeft} when the Golden Egg augment is active
+    pendingDrop: null,    // {unitId, item, stage} Spotlight Deal
+    pendingItems: [],    // {item, afterCombats} delayed item grants
+    lastBonusStage: 0,
+    asc6: false, asc9: false, luckyChestDone: false,
     mixer: { hp: 0, ad: 0, ap: 0, gold: 0 },
-    mods: { goldPerRound: 0, rerollCost: 2, shopSlots: 5, interestCap: 5, teamHpPct: 0, teamAdPct: 0, teamAp: 0, teamAsPct: 0, teamDrPct: 0, teamDmgAmp: 0, streakBonus: 0, boardSize: 0, traitBonus: 0 },
+    mods: { goldPerRound: 0, rerollCost: 2, shopSlots: 5, interestCap: 5, teamHpPct: 0, teamAdPct: 0, teamAp: 0, teamAsPct: 0, teamDrPct: 0, teamDmgAmp: 0, streakBonus: 0, boardSize: 0, traitBonus: 0, xpPerBuy: 0, shopDisabledUntil: 0, pendingXp: null, ascension: false, adPctPerLevel: 0, omnivamp: 0, rerollRefund: 0, frontRowHp: 0, lowCostDrIfFive: false, unlockItemCharges: 0, fanClub: false, stageBonus: false, luckyChest: false },
     streak: 0,            // +win / -loss
     wins: 0,
     phase: 'planning',    // planning | combat | over | victory
@@ -348,7 +376,12 @@ function computeEffects(s) {
     teamAsPct: s.mods.teamAsPct, teamDrPct: s.mods.teamDrPct, teamDmgAmp: s.mods.teamDmgAmp,
     burnDps: 0, slowPct: 0, chainEvery: Infinity, chainPct: 0, regenPct: 0, armor: 0,
     adPerStack: 0, maxStacks: 0, ampPct: 0, manaOnKill: 0, shield: 0, hypePerSec: 0, db: 0,
+    omnivamp: s.mods.omnivamp || 0, teamHpFlat: 0,
   };
+  fx.teamAdPct += (s.mods.adPctPerLevel || 0) * s.level;
+  fx.teamAp += (s.mods.adPctPerLevel || 0) * s.level;
+  if (s.mods.frontRowHp) fx.teamHpFlat = s.mods.frontRowHp * s.board.slice(0, 7).length; // front row = first 7 board slots
+  if (s.mods.lowCostDrIfFive && s.board.some(u => UNIT_BY_ID[u.unitId].cost === 5)) fx.teamDrPct += 8;
   Object.keys(effCounts).forEach(t => {
     const def = TRAITS[t];
     if (!def) return;
@@ -399,8 +432,9 @@ function shopOddsFor(s) {
   return o;
 }
 function rollShop(s) {
-  const odds = shopOddsFor(s);
   const slots = s.mods.shopSlots;
+  if (s.round < (s.mods.shopDisabledUntil || 0)) return new Array(slots).fill(null);
+  const odds = shopOddsFor(s);
   const out = [];
   for (let i = 0; i < slots; i++) {
     let r = rnd(s) * 100, cost = 1;
@@ -420,6 +454,12 @@ function buyShop(s, idx) {
   s.pool[id] -= 1;
   s.shop[idx] = null;
   addUnit(s, s.bench, id);
+  if (def.cost === 5 && def.locked && s.mods.unlockItemCharges > 0) {
+    s.mods.unlockItemCharges--;
+    const it = randomFullItem(s);
+    s.inventory.push(it);
+    logMsg(s, '🎯 Aim High: bought a locked 5-cost — free ' + ITEMS[it].icon + ' ' + ITEMS[it].name + '!');
+  }
   return { ok: true };
 }
 let uidCounter = 0;
@@ -448,6 +488,7 @@ function rerollShop(s) {
   const cost = s.mods.rerollCost;
   if (s.gold < cost) return { ok: false, msg: 'Not enough gold' };
   s.gold -= cost;
+  if (rnd(s) < (s.mods.rerollRefund || 0)) { s.gold += cost; logMsg(s, '♻️ Refund Rolls: reroll refunded!'); }
   s.shop = rollShop(s);
   return { ok: true };
 }
@@ -455,7 +496,7 @@ function buyXP(s) {
   if (s.gold < 4) return { ok: false, msg: 'Not enough gold' };
   if (s.level >= 10) return { ok: false, msg: 'Max level' };
   s.gold -= 4;
-  gainXP(s, 4);
+  gainXP(s, 4 + (s.mods.xpPerBuy || 0));
   return { ok: true };
 }
 function gainXP(s, amount) {
@@ -464,6 +505,10 @@ function gainXP(s, amount) {
     s.xp -= XP_NEXT[s.level];
     s.level++;
     logMsg(s, '⬆️ Level ' + s.level + '! Board size increased.');
+    if (s.mods.ascension) {
+      if (s.level === 6 && !s.asc6) { s.asc6 = true; const c = pickComp(s); s.inventory.push(c); logMsg(s, '🪜 Ascension: level 6 — ' + COMPONENTS[c].icon + ' ' + COMPONENTS[c].name + '!'); }
+      if (s.level === 9 && !s.asc9) { s.asc9 = true; const fives = UNITS.filter(u => u.cost === 5 && s.pool[u.id] >= 3); if (fives.length && s.bench.length < 9) { const id = pick(s, fives).id; s.pool[id] -= 3; addUnit(s, s.bench, id, 2); logMsg(s, '🪜 Ascension: level 9 — 2-star ' + UNIT_BY_ID[id].name + '!'); } }
+    }
     checkQuests(s);
   }
 }
@@ -622,6 +667,28 @@ function addHype(s, amount) {
 /* ---------------- Round flow ---------------- */
 function startRound(s) {
   s.stage = 1 + Math.floor((s.round - 1) / 4);
+  // Spotlight Deal: the 5-cost + item arrives at its stage
+  if (s.pendingDrop && s.stage >= s.pendingDrop.stage) {
+    if (s.bench.length < 9 && s.pool[s.pendingDrop.unitId] > 0) {
+      s.pool[s.pendingDrop.unitId] -= 1;
+      const u = addUnit(s, s.bench, s.pendingDrop.unitId, 1);
+      if (u) u.items.push(s.pendingDrop.item);
+      logMsg(s, '🌟 Spotlight Deal: ' + UNIT_BY_ID[s.pendingDrop.unitId].glyph + ' ' + UNIT_BY_ID[s.pendingDrop.unitId].name + ' holding ' + itemName(s.pendingDrop.item) + ' arrived!');
+    } else logMsg(s, '🌟 Spotlight Deal unit arrived but your bench was full (+15 gold instead).'), s.gold += 15;
+    s.pendingDrop = null;
+  }
+  // Intermission: delayed XP
+  if (s.mods.pendingXp && s.round >= s.mods.pendingXp.round) { gainXP(s, s.mods.pendingXp.xp); logMsg(s, '🎭 Intermission over: +' + s.mods.pendingXp.xp + ' XP!'); s.mods.pendingXp = null; }
+  // Daily Routine: bonus at each new stage
+  if (s.mods.stageBonus && s.stage > s.lastBonusStage) {
+    s.lastBonusStage = s.stage;
+    const r = rnd(s);
+    if (r < 0.4) { s.gold += 8; logMsg(s, '🗓️ Daily Routine (stage ' + s.stage + '): +8 gold'); }
+    else if (r < 0.7) { const c = pickComp(s); s.inventory.push(c); logMsg(s, '🗓️ Daily Routine (stage ' + s.stage + '): ' + COMPONENTS[c].icon + ' ' + COMPONENTS[c].name); }
+    else { gainXP(s, 6); logMsg(s, '🗓️ Daily Routine (stage ' + s.stage + '): +6 XP'); }
+  }
+  // Lucky Cache
+  if (s.mods.luckyChest && !s.luckyChestDone && s.stage >= 5) { s.luckyChestDone = true; s.inventory.push(randomFullItem(s)); s.gold += 10; logMsg(s, '🍀 Lucky Cache: a full item and +10 gold!'); }
   checkQuests(s);
   if (CAMP_ROUNDS.includes(s.round)) {
     s.phase = 'camp';
@@ -777,7 +844,7 @@ function instantiate(s, bu, side, col, row) {
   const def = UNIT_BY_ID[bu.unitId];
   const m = starMult(bu.star);
   const effects = side === 'p' ? computeEffects(s).effects : ZERO_FX;
-  const hp = Math.round(def.hp * m.hp * (1 + effects.teamHpPct / 100));
+  const hp = Math.round((def.hp * m.hp + (effects.teamHpFlat || 0)) * (1 + effects.teamHpPct / 100));
   const ad = def.ad * m.ad * (1 + (effects.teamAdPct + (effects.mixAdPct || 0)) / 100);
   const ap = def.ap * m.ap + effects.teamAp + (effects.mixAp || 0);
   const traits = unitTraits(s, bu);
@@ -864,6 +931,7 @@ function dealDamage(c, src, target, raw, isMagic, isAbility) {
     dmg -= absorbed;
   }
   target.hp -= dmg;
+  if (src && src.side === 'p' && c.effects.omnivamp && dmg > 0) src.hp = Math.min(src.maxHp, src.hp + dmg * c.effects.omnivamp / 100);
   if (target.hp <= 0 && target.alive) {
     target.alive = false;
     c.events.push({ type: 'kill', target: target.uid, by: src ? src.uid : null });
@@ -1083,6 +1151,21 @@ function endCombat(s, won) {
     s.inventory.push(item, pickComp(s));
     s.gold += 15;
     logMsg(s, '🏺 Comeback cache (below 50 HP): +15 gold, ' + ITEMS[item].icon + ' ' + ITEMS[item].name + ' + a component!');
+  }
+  // delayed item grants (Score Big / Relic Anvil)
+  for (let i = s.pendingItems.length - 1; i >= 0; i--) {
+    const p = s.pendingItems[i];
+    if (--p.afterCombats <= 0) {
+      const it = p.item === 'randomFull' ? randomFullItem(s) : p.item;
+      s.inventory.push(it);
+      logMsg(s, '📦 Delayed item arrived: ' + itemName(it) + '!');
+      s.pendingItems.splice(i, 1);
+    }
+  }
+  // Fan Club: random champion after combat
+  if (s.mods.fanClub && rnd(s) < 0.5 && s.bench.length < 9) {
+    const pool = s.unlocked.filter(id => s.pool[id] > 0);
+    if (pool.length) { const id = pick(s, pool); s.pool[id] -= 1; addUnit(s, s.bench, id, 1); logMsg(s, '📣 Fan Club: a fan gifted you ' + UNIT_BY_ID[id].name + '!'); }
   }
   if (s.hp <= 0 || (s.round >= TOTAL_ROUNDS && !won)) { s.phase = 'over'; s.combat = null; return; }
   s.combat = null;

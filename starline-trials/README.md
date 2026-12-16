@@ -33,7 +33,9 @@ simulates 30 full games headlessly against the engine and checks invariants.
 - **Unlock quests**: 9 powerful units start locked; completing their quest
   (3-star a unit, reach level 9, field 4 unique Ember units…) adds them to your shop.
 - **Prismatic augments only**: augment rounds offer nothing but gold-tier Prismatic
-  Augments (12 powerful one-time effects).
+  Augments — 32 of them, covering the official prismatic archetypes (delayed 5-cost
+  with an item, egg that hatches, level-scaling stats, omnivamp, duplicators,
+  delayed items, stage bonuses, shop-lock XP, and more).
 - **Trait quests baked into traits**: every trait carries its own prismatic quest —
   the quest activates the moment the trait is active on your board, and completing its
   condition pushes that trait to its Prismatic tier.
