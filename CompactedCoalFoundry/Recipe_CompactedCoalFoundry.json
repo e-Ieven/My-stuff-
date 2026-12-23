@@ -1,0 +1,8 @@
+//Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_EnrichedCoal.Recipe_Alternate_EnrichedCoal_C
+{
+    "$schema": "https://raw.githubusercontent.com/budak7273/ContentLib_Documentation/main/JsonSchemas/CL_Recipe.json",
+    "ProducedIn": [
+        "Build_FoundryMk1"
+    ],
+    "ClearBuilders": true
+}
