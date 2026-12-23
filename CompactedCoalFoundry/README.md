@@ -48,6 +48,16 @@ mkdir -p <game root>/FactoryGame/Configs/ContentLib/RecipePatches
 Keep the first line of the JSON (starting with `//`) — it is the patch target,
 not a comment to delete.
 
+**Important — line endings:** ContentLib requires **CRLF** (Windows) line endings
+and silently misbehaves with Linux LF endings. The copy in this repo is already
+CRLF, but if you create the file yourself on Linux (e.g. by copy-pasting), convert
+it once after saving:
+```bash
+sed -i 's/\r\?$/\r/' Recipe_CompactedCoalFoundry.json
+```
+Symptom of wrong line endings: the patch does nothing and/or the log shows curly
+braces in unexpected places in `LogContentLib` errors.
+
 ## Installation — Windows
 
 Place `Recipe_CompactedCoalFoundry.json` into:
