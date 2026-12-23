@@ -1,0 +1,51 @@
+# Compacted Coal Foundry
+
+A tiny [ContentLib](https://github.com/Nogg-aholic/ContentLib) patch that moves the
+**Compacted Coal** recipe from the **Assembler** to the **Foundry**.
+
+- Recipe: 5x Coal + 5x Sulfur -> 5x Compacted Coal
+- Cycle time: 12 s (unchanged) = 25/min in, 25/min out at 100% clock
+- Unlock: unchanged (MAM Sulfur research tree)
+- Only the producing machine changes. The Assembler can no longer select this recipe.
+
+Note: power draw follows the machine, so a Foundry running this recipe draws the
+Foundry's power (16 MW) instead of the Assembler's (15 MW). Production time and
+item flow are identical.
+
+## Prerequisites
+
+1. Install **Satisfactory Mod Manager (SMM)**, then use it to install:
+   - **Satisfactory Mod Loader (SML)**
+   - **ContentLib** (by Nogg-aholic / Robb)
+2. Launch the game once with ContentLib installed, then close it.
+
+## Installation
+
+Place `Recipe_CompactedCoalFoundry.json` into:
+
+```
+<Satisfactory install>\FactoryGame\Configs\ContentLib\RecipePatches\
+```
+
+Example: `D:\Programs\EpicGamesGames\Satisfactory\FactoryGame\Configs\ContentLib\RecipePatches\`
+
+Create the `ContentLib\RecipePatches` folders if they don't exist yet.
+
+## Verify
+
+Start the game and open a Foundry: "Compacted Coal" is selectable with the same
+5/5 -> 5 recipe and 12 s cycle. Existing Assemblers that had the recipe selected
+will show no recipe selected; rebuild those lines with Foundries.
+
+To revert, delete the JSON file and restart the game.
+
+## How it works
+
+The file is a ContentLib *patch* targeting the base-game recipe asset
+`Recipe_Alternate_EnrichedCoal_C`. `ClearBuilders: true` replaces its producer
+list with `Build_FoundryMk1` (Foundry). Every other field (ingredients, products,
+`ManufacturingDuration`, schematic unlocks) is left untouched, so the recipe
+behaves exactly as before, only in the Foundry. Both machines have 2 input ports
+and 1 output port, so the recipe's 2 ingredients / 1 product fit both.
+
+Docs: https://docs.ficsit.app/contentlib/latest/Features/Patching.html
