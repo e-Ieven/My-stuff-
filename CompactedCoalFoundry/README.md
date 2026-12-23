@@ -14,12 +14,41 @@ item flow are identical.
 
 ## Prerequisites
 
-1. Install **Satisfactory Mod Manager (SMM)**, then use it to install:
-   - **Satisfactory Mod Loader (SML)**
-   - **ContentLib** (by Nogg-aholic / Robb)
-2. Launch the game once with ContentLib installed, then close it.
+1. Install **Satisfactory Mod Manager (SMM)** — it works on Linux out of the box.
+2. Use it to install **Satisfactory Mod Loader (SML)** and **ContentLib**.
+3. Launch the game once with ContentLib installed, then close it.
 
-## Installation
+## Installation — Linux (Nobara / Fedora)
+
+The patch file goes in `<game root>/FactoryGame/Configs/ContentLib/RecipePatches/`,
+where `<game root>` is your Satisfactory install folder.
+
+**Easiest GUI way:**
+1. In Steam: Library -> right-click **Satisfactory** -> **Manage** -> **Browse local files**.
+   This opens the game root in your file manager (Dolphin).
+2. Navigate into `FactoryGame/Configs/ContentLib/RecipePatches/`
+   (create the `ContentLib` and `RecipePatches` folders if they don't exist).
+3. Create `Recipe_CompactedCoalFoundry.json` there with the file's content
+   (use a plain text editor like Kate or KWrite).
+
+**Terminal way (Steam default install):**
+```bash
+cd ~/.steam/steam/steamapps/common/Satisfactory/FactoryGame/Configs/ContentLib/RecipePatches
+```
+If that path doesn't exist, find your install first:
+```bash
+find ~/.steam ~/.local/share/Steam -maxdepth 5 -type d -name Satisfactory 2>/dev/null
+```
+Then create the folder and add the file:
+```bash
+mkdir -p <game root>/FactoryGame/Configs/ContentLib/RecipePatches
+# save Recipe_CompactedCoalFoundry.json into that folder
+```
+
+Keep the first line of the JSON (starting with `//`) — it is the patch target,
+not a comment to delete.
+
+## Installation — Windows
 
 Place `Recipe_CompactedCoalFoundry.json` into:
 
@@ -28,8 +57,6 @@ Place `Recipe_CompactedCoalFoundry.json` into:
 ```
 
 Example: `D:\Programs\EpicGamesGames\Satisfactory\FactoryGame\Configs\ContentLib\RecipePatches\`
-
-Create the `ContentLib\RecipePatches` folders if they don't exist yet.
 
 ## Verify
 
